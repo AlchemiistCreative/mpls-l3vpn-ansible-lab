@@ -1,0 +1,44 @@
+
+- name: Définir les LANs effectifs du site (hors housing)
+  set_fact:
+    effective_lans: "{{ site.lans | default([]) }}"
+
+- name: DEBUG - Vérifie ID du client et les LANs
+  debug:
+    msg: "Client ID={{ client.id }}, site={{ site.site }}, LANs={{ effective_lans }}"
+
+- name: NAT pour chaque LAN du site
+  loop: "{{ effective_lans }}"
+  loop_control:
+    index_var: lan_index
+    loop_var: lan
+  vars:
+    rule_id: "{{ 1000 + client.id * 100 + site_index * 10 + lan_index }}"
+    description: "NAT Rule for {{ site.site }} - {{ lan }}"
+  vyos.vyos.vyos_config:
+    lines:
+      - set nat source rule {{ rule_id }} description "{{ client.name }} - {{ rule_id }} - {{ description }}"
+      - set nat source rule {{ rule_id }} source address {{ lan }}
+      - set nat source rule {{ rule_id }} outbound-interface name eth0
+      - set nat source rule {{ rule_id }} translation address masquerade
+
+
+- name: Configure failover route via PE1 (backup)
+  loop: "{{ effective_lans }}"
+  loop_control:
+    loop_var: lan
+  vyos.vyos.vyos_config:
+    lines:
+      - set protocols failover route {{ lan }} next-hop 10.100.{{ client.id }}.2 interface eth1.{{ pe1_vlan }}
+      - set protocols failover route {{ lan }} next-hop 10.100.{{ client.id }}.2 metric 10
+      - set protocols failover route {{ lan }} next-hop 10.100.{{ client.id }}.2 check target 10.100.{{ client.id }}.1
+
+- name: Configure failover route via PE2 (primary)
+  loop: "{{ effective_lans }}"
+  loop_control:
+    loop_var: lan
+  vyos.vyos.vyos_config:
+    lines:
+      - set protocols failover route {{ lan }} next-hop 10.101.{{ client.id }}.2 interface eth2.{{ pe2_vlan }}
+      - set protocols failover route {{ lan }} next-hop 10.101.{{ client.id }}.2 metric 20
+      - set protocols failover route {{ lan }} next-hop 10.101.{{ client.id }}.2 check target 10.101.{{ client.id }}.1

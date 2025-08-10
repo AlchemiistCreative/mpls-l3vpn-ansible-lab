@@ -1,0 +1,90 @@
+
+- name: Définir IP et VLAN pour le client
+  set_fact:
+    pe1_vlan: "{{ '1' ~ client.id ~ '0' }}"
+    pe2_vlan: "{{ '1' ~ client.id ~ '1' }}"
+    pe1_ip: "10.100.{{ client.id }}.1/30"
+    pe2_ip: "10.101.{{ client.id }}.1/30"
+
+
+- name: Créer les subinterfaces entre PE et FW
+  vyos.vyos.vyos_config:
+    lines:
+      - set interfaces ethernet eth1 vif {{ pe1_vlan }} address {{ pe1_ip }}
+      - set interfaces ethernet eth2 vif {{ pe2_vlan }} address {{ pe2_ip }}
+
+- name: Définir la zone WAN et y attacher eth0
+  vyos.vyos.vyos_config:
+    lines:
+      - set firewall zone WAN interface eth0
+
+- name: Définir la zone {{ client.name }} et y attacher les subinterfaces
+  vyos.vyos.vyos_config:
+    lines:
+      - set firewall zone {{ client.name }} interface eth1.{{ pe1_vlan }}
+      - set firewall zone {{ client.name }} interface eth2.{{ pe2_vlan }}
+      - set firewall zone {{ client.name }} default-action drop
+
+- name: Créer le rule-set client->WAN (ACCEPT all + stateful)
+  vyos.vyos.vyos_config:
+    lines:
+      - set firewall ipv4 name {{ client.name }}-TO-WAN default-action drop
+      - set firewall ipv4 name {{ client.name }}-TO-WAN rule 1 action accept
+      - set firewall ipv4 name {{ client.name }}-TO-WAN rule 1 state established
+      - set firewall ipv4 name {{ client.name }}-TO-WAN rule 1 state related
+      - set firewall ipv4 name {{ client.name }}-TO-WAN rule 10 action accept
+      - set firewall ipv4 name {{ client.name }}-TO-WAN rule 10 protocol all
+
+- name: Créer le rule-set WAN->client (DROP par défaut, sauf established/related)
+  vyos.vyos.vyos_config:
+    lines:
+      - set firewall ipv4 name WAN-TO-{{ client.name }} default-action drop
+      - set firewall ipv4 name WAN-TO-{{ client.name }} rule 1 action accept
+      - set firewall ipv4 name WAN-TO-{{ client.name }} rule 1 state established
+      - set firewall ipv4 name WAN-TO-{{ client.name }} rule 1 state related
+
+- name: Attacher les rule-sets zone -> zone
+  vyos.vyos.vyos_config:
+    lines:
+      - set firewall zone WAN from {{ client.name }} firewall name {{ client.name }}-TO-WAN
+      - set firewall zone {{ client.name }} from WAN firewall name WAN-TO-{{ client.name }}
+
+- name: Configurer NAT + routes de retour pour chaque site du client
+  include_tasks: per_site.yml
+  loop: "{{ client.sites | default([]) }}"
+  loop_control:
+    loop_var: site
+    index_var: site_index
+  vars:
+    site_index: "{{ site_index }}"
+
+- name: Configurer le housing pour le client
+  when: client.housing | default(false)
+  block:
+    - set_fact:
+        housing_lan: "10.1.{{ 100 + client.id }}.0/24"
+
+    - name: NAT pour le LAN housing
+      vars:
+        description: "NAT Rule for Housing - {{ housing_lan }}"
+      vyos.vyos.vyos_config:
+        lines:
+          - set nat source rule {{ 1100 + client.id }} description "{{ client.name }} - {{ 1100 + client.id }} - {{ description }}"
+          - set nat source rule {{ 1100 + client.id }} source address {{ housing_lan }}
+          - set nat source rule {{ 1100 + client.id }} outbound-interface name eth0
+          - set nat source rule {{ 1100 + client.id }} translation address masquerade
+
+    - name: Routes de retour pour housing
+      vyos.vyos.vyos_config:
+        lines:
+          - set protocols failover route {{ housing_lan }} next-hop 10.100.{{ client.id }}.2 interface eth1.{{ pe1_vlan }}
+          - set protocols failover route {{ housing_lan }} next-hop 10.100.{{ client.id }}.2 metric 10
+          - set protocols failover route {{ housing_lan }} next-hop 10.100.{{ client.id }}.2 check target 10.100.{{ client.id }}.1
+          - set protocols failover route {{ housing_lan }} next-hop 10.101.{{ client.id }}.2 interface eth2.{{ pe2_vlan }} 
+          - set protocols failover route {{ housing_lan }} next-hop 10.101.{{ client.id }}.2 metric 20
+          - set protocols failover route {{ housing_lan }} next-hop 10.101.{{ client.id }}.2 check target 10.101.{{ client.id }}.1
+
+
+- name: Appliquer les règles NAT si définies
+  when: client.rules is defined
+  include_tasks: configure_rules.yml

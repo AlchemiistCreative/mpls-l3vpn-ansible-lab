@@ -1,0 +1,72 @@
+ansible_connection: network_cli
+ansible_network_os: vyos
+ansible_user: vyos
+
+bgp_as: 65000
+ospf_area: 0
+
+
+clients:
+  - name: NEODYNE
+    rd: "100:1"
+    rt: "100:1"
+    id: 1
+    sites:
+      - site: SITEA
+        bgp_as: 65101
+        pe: pe1
+        pe_interface: eth1
+        pe_ip: 10.1.10.2/30
+        cpe_ip: 10.1.10.1
+        lans:
+          - 10.10.10.0/24
+          - 192.168.100.1/32
+      - site: SITEB
+        bgp_as: 65102
+        pe: pe2
+        pe_interface: eth1
+        pe_ip: 10.1.11.2/30
+        cpe_ip: 10.1.11.1
+        lans:
+          - 10.10.11.0/24
+          - 192.168.101.1/32
+    rules:
+        dnat:
+        - description: "DNAT SSH Vers Bastion"
+          public_ip: 192.168.1.210
+          public_port: 10022
+          internal_ip: 10.1.101.100
+          internal_port: 22
+          protocol: tcp
+
+        snat:
+        - description: "SNAT mail server"
+          source: 10.10.10.100
+          public_ip: 192.168.1.210
+
+    housing: true
+    internet: true
+
+  - name: AETHER
+    rd: "200:1"
+    rt: "200:1"
+    id: 2
+    
+    sites:
+      - site: SITEA
+        bgp_as: 65200
+        pe: pe1
+        pe_interface: eth2
+        pe_ip: 10.1.20.2/30
+        cpe_ip: 10.1.20.1
+        lans:
+          - 10.20.20.0/24
+    housing: false
+
+
+
+
+
+
+
+

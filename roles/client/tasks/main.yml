@@ -1,0 +1,5 @@
+- name: "Loop on clients"
+  include_tasks: "configure_client.yml"
+  loop: "{{ clients }}"
+  loop_control:
+    loop_var: client

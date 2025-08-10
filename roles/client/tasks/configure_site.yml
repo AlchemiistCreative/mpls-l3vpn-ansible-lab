@@ -1,0 +1,12 @@
+
+- name: Configure eBGP neighbor for each site
+  vyos.vyos.vyos_config:
+    lines:
+      - set vrf name {{ client.name }} protocols bgp neighbor {{ site.cpe_ip }} remote-as {{ site.bgp_as }}
+      - set vrf name {{ client.name }} protocols bgp neighbor {{ site.cpe_ip }} address-family ipv4-unicast
+      
+- name: Associer l'interface PE au VRF du client
+  vyos.vyos.vyos_config:
+    lines:
+      - set interfaces ethernet {{ site.pe_interface }} vrf {{ client.name }}
+

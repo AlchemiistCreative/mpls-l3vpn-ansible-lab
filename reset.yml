@@ -1,0 +1,53 @@
+- name: Reset VyOS configuration (except eth3 and user)
+  hosts: all
+  gather_facts: no
+  vars:
+    preserve_interface: "eth3"
+  tasks:
+
+    - name: Remove all interfaces except {{ preserve_interface }}
+      vyos.vyos.vyos_command:
+        commands:
+          - "delete interfaces ethernet eth0"
+          - "delete interfaces ethernet eth1"
+          - "delete interfaces ethernet eth2"
+          - "delete interfaces ethernet eth4"
+          - "delete interfaces ethernet eth5"
+      ignore_errors: true
+
+    - name: Delete all firewall zones and rules
+      vyos.vyos.vyos_command:
+        commands:
+          - delete firewall
+      ignore_errors: true
+
+    - name: Delete all NAT rules
+      vyos.vyos.vyos_command:
+        commands:
+          - delete nat
+      ignore_errors: true
+
+    - name: Delete all static routes
+      vyos.vyos.vyos_command:
+        commands:
+          - delete protocols static
+      ignore_errors: true
+
+    - name: Delete all BGP config
+      vyos.vyos.vyos_command:
+        commands:
+          - delete protocols bgp
+      ignore_errors: true
+
+    - name: Delete all VRFs
+      vyos.vyos.vyos_command:
+        commands:
+          - delete vrf
+      ignore_errors: true
+
+    - name: Delete all MPLS and LDP config
+      vyos.vyos.vyos_command:
+        commands:
+          - delete protocols mpls
+          - delete protocols ldp
+      ignore_errors: true

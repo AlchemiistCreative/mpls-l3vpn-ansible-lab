@@ -1,0 +1,4 @@
+- name: Save configuration to disk
+  vyos.vyos.vyos_command:
+    commands:
+      - save

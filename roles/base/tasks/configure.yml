@@ -1,0 +1,8 @@
+- name: Generate base config from J2 template
+  template:
+    src: base.j2
+    dest: /tmp/{{ inventory_hostname }}-base.conf
+
+- name: Apply base config to VyOS
+  vyos.vyos.vyos_config:
+    src: /tmp/{{ inventory_hostname }}-base.conf

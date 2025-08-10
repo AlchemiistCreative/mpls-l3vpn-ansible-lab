@@ -1,0 +1,9 @@
+{# Pour chaque peer, sauf moi-même #}
+{% for peer in vpn_peers if peer.name != inventory_hostname %}
+  {% set ip = peer.vrf_loopbacks[client.name] if client.name in peer.vrf_loopbacks else None %}
+  {% if ip %}
+set vrf name {{ client.name }} protocols bgp neighbor {{ ip }} remote-as {{ bgp_as }}
+set vrf name {{ client.name }} protocols bgp neighbor {{ ip }} address-family ipv4-unicast
+set vrf name {{ client.name }} protocols bgp neighbor {{ ip }} address-family ipv4-unicast nexthop-self
+  {% endif %}
+{% endfor %}

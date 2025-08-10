@@ -1,0 +1,71 @@
+- name: Create VRF on all PEs
+  vyos.vyos.vyos_config:
+    lines:
+      - set vrf name {{ client.name }} table {{ 6000 + client.id }}
+
+- name: Configure BGP in VRF on all PEs
+  vyos.vyos.vyos_config:
+    lines:
+      - set vrf name {{ client.name }} protocols bgp system-as {{ bgp_as }}
+      - set vrf name {{ client.name }} protocols bgp parameters router-id {{ loopback.split('/')[0] }}
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast rd vpn export {{ client.rd }}
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast route-target vpn import {{ client.rt }}
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast route-target vpn export {{ client.rt }}
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast label vpn export 'auto'
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast export vpn
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast import vpn
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast redistribute connected
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast redistribute static
+
+- name: Configure CPE eBGP neighbor on appropriate PE
+  when: site.pe == inventory_hostname
+  include_tasks: configure_site.yml
+  loop: "{{ client.sites }}"
+  loop_control:
+    loop_var: site
+  vars:
+    site: "{{ site }}"
+
+- name: Configure internet access if enabled and PE is pe1 or pe2
+  when: client.internet | default(false) and inventory_hostname in ['pe1', 'pe2']
+  block:
+
+    - name: Set internet interface parameters
+      set_fact:
+        internet_vlan: "{{ '1' ~ client.id ~ ('0' if inventory_hostname == 'pe1' else '1') }}"
+        internet_ip: "{{ '10.100.{}.2/30'.format(client.id) if inventory_hostname == 'pe1' else '10.101.{}.2/30'.format(client.id) }}"
+        internet_gw: "{{ '10.100.{}.1'.format(client.id) if inventory_hostname == 'pe1' else '10.101.{}.1'.format(client.id) }}"
+
+
+
+    - name: Create VIF for Internet
+      vyos.vyos.vyos_config:
+        lines:
+          - set interfaces ethernet eth5 vif {{ internet_vlan }} address {{ internet_ip }}
+          - set interfaces ethernet eth5 vif {{ internet_vlan }} vrf {{ client.name }}
+
+    - name: Add default route in VRF
+      vyos.vyos.vyos_config:
+        lines:
+          - set vrf name {{ client.name }} protocols static route 0.0.0.0/0 next-hop {{ internet_gw }}
+
+    - name: Advertise 0.0.0.0/0 in BGP VRF
+      vyos.vyos.vyos_config:
+        lines:
+          - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast network 0.0.0.0/0
+
+
+- name: Configure housing interface on PE-HOUSING
+  when: client.housing | default(false) and inventory_hostname == 'pe-housing'
+  block:
+    - name: Set housing VLAN and IP
+      set_fact:
+        housing_vlan: "{{ 100 + client.id }}"
+        housing_ip: "10.1.{{ 100 + client.id }}.254/24"
+
+    - name: Create VIF for housing
+      vyos.vyos.vyos_config:
+        lines:
+          - set interfaces ethernet eth1 vif {{ housing_vlan }} address {{ housing_ip }}
+          - set interfaces ethernet eth1 vif {{ housing_vlan }} vrf {{ client.name }}
+          - set interfaces ethernet eth1 vif {{ housing_vlan }} ip adjust-mss 1412

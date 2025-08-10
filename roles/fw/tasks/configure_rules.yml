@@ -1,0 +1,41 @@
+
+
+- name: Configurer les règles DNAT
+  when: client.rules.dnat is defined
+  loop: "{{ client.rules.dnat }}"
+  loop_control:
+    index_var: dnat_index
+  vyos.vyos.vyos_config:
+    lines:
+      - set nat destination rule {{ 5000 + client.id * 10 + dnat_index }} description "{{ client.name }} - {{ 5000 + client.id * 10 + dnat_index }} - {{ item.description }}"
+      - set nat destination rule {{ 5000 + client.id * 10 + dnat_index }} destination address {{ item.public_ip }}
+      - set nat destination rule {{ 5000 + client.id * 10 + dnat_index }} destination port {{ item.public_port }}
+      - set nat destination rule {{ 5000 + client.id * 10 + dnat_index }} protocol {{ item.protocol }}
+      - set nat destination rule {{ 5000 + client.id * 10 + dnat_index }} translation address {{ item.internal_ip }}
+      - set nat destination rule {{ 5000 + client.id * 10 + dnat_index }} translation port {{ item.internal_port }}
+
+- name: Configurer les règles SNAT
+  when: client.rules.snat is defined
+  loop: "{{ client.rules.snat }}"
+  loop_control:
+    index_var: snat_index
+  vyos.vyos.vyos_config:
+    lines:
+      - set nat source rule {{ 6000 + client.id * 10 + snat_index }} description "{{ client.name }} - {{ 6000 + client.id * 10 + snat_index }} - {{ item.description }}"
+      - set nat source rule {{ 6000 + client.id * 10 + snat_index }} source address {{ item.source }}
+      - set nat source rule {{ 6000 + client.id * 10 + snat_index }} outbound-interface name eth0
+      - set nat source rule {{ 6000 + client.id * 10 + snat_index }} translation address {{ item.public_ip }}
+
+
+- name: Autoriser le trafic entrant pour chaque DNAT dans le firewall WAN → {{ client.name }}
+  when: client.rules.dnat is defined
+  loop: "{{ client.rules.dnat }}"
+  loop_control:
+    index_var: dnat_index
+  vyos.vyos.vyos_config:
+    lines:
+      - set firewall ipv4 name WAN-TO-{{ client.name }} rule {{ 100 + dnat_index }} action accept
+      - set firewall ipv4 name WAN-TO-{{ client.name }} rule {{ 100 + dnat_index }} protocol {{ item.protocol }}
+      - set firewall ipv4 name WAN-TO-{{ client.name }} rule {{ 100 + dnat_index }} destination port {{ item.internal_port }}
+      - set firewall ipv4 name WAN-TO-{{ client.name }} rule {{ 100 + dnat_index }} state new
+

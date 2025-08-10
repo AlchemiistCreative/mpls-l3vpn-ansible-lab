@@ -1,0 +1,64 @@
+set interfaces ethernet eth0 address '10.255.0.2/30'
+set interfaces ethernet eth0 hw-id '50:00:00:01:00:00'
+set interfaces ethernet eth1 address '10.1.10.2/30'
+set interfaces ethernet eth1 hw-id '50:00:00:01:00:01'
+set interfaces ethernet eth1 vrf 'NEODYNE'
+set interfaces ethernet eth2 hw-id '50:00:00:01:00:02'
+set interfaces ethernet eth2 vrf 'AETHER'
+set interfaces ethernet eth3 address '172.31.2.12/16'
+set interfaces ethernet eth3 address '172.31.2.1/16'
+set interfaces ethernet eth3 description 'MGMT'
+set interfaces ethernet eth3 hw-id '50:00:00:01:00:03'
+set interfaces ethernet eth4 hw-id '50:00:00:01:00:04'
+set interfaces ethernet eth5 hw-id '50:00:00:01:00:05'
+set interfaces ethernet eth5 vif 110 address '10.100.1.2/30'
+set interfaces ethernet eth5 vif 110 vrf 'NEODYNE'
+set interfaces loopback lo address '1.1.1.1/32'
+set protocols bgp neighbor 2.2.2.2 address-family ipv4-vpn
+set protocols bgp neighbor 2.2.2.2 remote-as '65000'
+set protocols bgp neighbor 2.2.2.2 update-source 'lo'
+set protocols bgp neighbor 4.4.4.4 address-family ipv4-vpn
+set protocols bgp neighbor 4.4.4.4 remote-as '65000'
+set protocols bgp neighbor 4.4.4.4 update-source 'lo'
+set protocols bgp parameters router-id '1.1.1.1'
+set protocols bgp system-as '65000'
+set protocols mpls interface 'eth0'
+set protocols mpls ldp discovery transport-ipv4-address '1.1.1.1'
+set protocols mpls ldp interface 'eth0'
+set protocols mpls ldp router-id '1.1.1.1'
+set protocols ospf area 0 network '10.255.0.0/30'
+set protocols ospf area 0 network '1.1.1.1/32'
+set service ssh listen-address '172.31.2.12'
+set service ssh listen-address '172.31.2.1'
+set service ssh port '22'
+set system config-management commit-revisions '100'
+set system console device ttyS0 speed '115200'
+set system host-name 'pe1'
+set system login user vyos authentication encrypted-password '$6$rounds=656000$AggW6tG/DCg6vFnP$QlC7uJDuahQLipK4HItKDcmgxK79Z/vLbXepFkLz8oP2376lg6vIPkyKrkCuytsqkZ.LjkfVYJ1vvt8g0OfqT.'
+set system login user vyos authentication plaintext-password ''
+set vrf name AETHER protocols bgp address-family ipv4-unicast export vpn
+set vrf name AETHER protocols bgp address-family ipv4-unicast import vpn
+set vrf name AETHER protocols bgp address-family ipv4-unicast rd vpn export '200:1'
+set vrf name AETHER protocols bgp address-family ipv4-unicast redistribute connected
+set vrf name AETHER protocols bgp address-family ipv4-unicast redistribute static
+set vrf name AETHER protocols bgp address-family ipv4-unicast route-target vpn export '200:1'
+set vrf name AETHER protocols bgp address-family ipv4-unicast route-target vpn import '200:1'
+set vrf name AETHER protocols bgp neighbor 10.1.20.1 address-family ipv4-unicast
+set vrf name AETHER protocols bgp neighbor 10.1.20.1 remote-as '65200'
+set vrf name AETHER protocols bgp parameters router-id '1.1.1.1'
+set vrf name AETHER protocols bgp system-as '65000'
+set vrf name AETHER table '6002'
+set vrf name NEODYNE protocols bgp address-family ipv4-unicast export vpn
+set vrf name NEODYNE protocols bgp address-family ipv4-unicast import vpn
+set vrf name NEODYNE protocols bgp address-family ipv4-unicast label vpn export 'auto'
+set vrf name NEODYNE protocols bgp address-family ipv4-unicast network 0.0.0.0/0
+set vrf name NEODYNE protocols bgp address-family ipv4-unicast rd vpn export '100:1'
+set vrf name NEODYNE protocols bgp address-family ipv4-unicast redistribute connected
+set vrf name NEODYNE protocols bgp address-family ipv4-unicast redistribute static
+both '100:1'
+set vrf name NEODYNE protocols bgp neighbor 10.1.10.1 address-family ipv4-unicast
+set vrf name NEODYNE protocols bgp neighbor 10.1.10.1 remote-as '65101'
+set vrf name NEODYNE protocols bgp parameters router-id '1.1.1.1'
+set vrf name NEODYNE protocols bgp system-as '65000'
+set vrf name NEODYNE protocols static route 0.0.0.0/0 next-hop 10.100.1.1
+set vrf name NEODYNE table '6001'

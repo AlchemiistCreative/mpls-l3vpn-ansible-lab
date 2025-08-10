@@ -1,0 +1,54 @@
+
+- name: Create VRF if not already done
+  vyos.vyos.vyos_config:
+    lines:
+      - set vrf name {{ client.name }} table {{ 6000 + client.id }}
+- debug:
+    msg: "System BGP-AS for {{ client.name }} : {{ bgp_as }}"
+
+- name: Set BGP AS in VRF {{ client.name }}
+  vyos.vyos.vyos_config:
+    lines:
+      - set vrf name {{ client.name }} protocols bgp system-as {{ bgp_as }}
+
+- debug:
+    msg: "Route-target for {{ client.name }} is {{ client.rt }}"
+
+- name: Set BGP address-family with route-target in VRF {{ client.name }}
+  vyos.vyos.vyos_config:
+    lines:
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast rd vpn export "{{ loopback_ip.split('/')[0] }}:{{ client.id }}"
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast label vpn export auto
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast route-target vpn export {{ client.rt }}
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast route-target vpn import {{ client.rt }}
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast export vpn
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast import vpn
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast redistribute connected
+      - set vrf name {{ client.name }} protocols bgp address-family ipv4-unicast redistribute static
+
+
+# Internet config si requis
+- name: Configure Internet interface (PE1/PE2)
+  when: client.internet | default(false) and inventory_hostname in ['pe1', 'pe2']
+  vars:
+    vlan: "{{ '1' ~ client.id ~ ('0' if inventory_hostname == 'pe1' else '1') }}"
+    ip: "{{ '10.100.' ~ client.id ~ '.2/30' if inventory_hostname == 'pe1' else '10.101.' ~ client.id ~ '.2/30' }}"
+    gw: "{{ '10.100.' ~ client.id ~ '.1' if inventory_hostname == 'pe1' else '10.101.' ~ client.id ~ '.1' }}"
+  vyos.vyos.vyos_config:
+    lines:
+      - set interfaces ethernet eth5 vif {{ vlan }} address {{ ip }}
+      - set interfaces ethernet eth5 vif {{ vlan }} vrf {{ client.name }}
+      - set vrf name {{ client.name }} protocols static route 0.0.0.0/0 next-hop {{ gw }}
+
+# Housing config uniquement sur PE-HOUSING
+- name: Configure housing interface (only on pe-housing)
+  when: client.housing is defined and client.housing.enabled and inventory_hostname == 'pe-housing'
+  vars:
+    vlan: "{{ client.housing.vlan }}"
+    ip: "{{ client.housing.pe_ip }}/24"
+  vyos.vyos.vyos_config:
+    lines:
+      - set interfaces ethernet eth2 vif {{ vlan }} address {{ ip }}
+      - set interfaces ethernet eth2 vif {{ vlan }} vrf {{ client.name }}
+

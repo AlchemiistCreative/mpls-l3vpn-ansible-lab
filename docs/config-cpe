@@ -1,0 +1,87 @@
+CPE1:
+
+set interfaces ethernet eth0 address '10.1.10.1/30'
+
+set interfaces ethernet eth1 description 'LAN CLIENT'
+set interfaces ethernet eth1 address '10.10.10.1/24'
+set interfaces ethernet eth1 ip adjust-mss 1412
+
+set interfaces loopback lo address '192.168.100.1/32'
+set protocols bgp address-family ipv4-unicast network 192.168.100.1/32
+set protocols bgp address-family ipv4-unicast network 10.10.10.0/24
+set protocols bgp neighbor 10.1.10.2 address-family ipv4-unicast
+set protocols bgp neighbor 10.1.10.2 remote-as '65000'
+set protocols bgp parameters router-id '192.168.100.1'
+set protocols bgp system-as '65101'
+
+set system host-name 'neodyne-site-a'
+
+set service dhcp-server shared-network-name LAN subnet 10.10.10.0/24 subnet-id 1
+set service dhcp-server shared-network-name LAN subnet 10.10.10.0/24 lease 86400
+set service dhcp-server shared-network-name LAN subnet 10.10.10.0/24 range 0 start 10.10.10.10
+set service dhcp-server shared-network-name LAN subnet 10.10.10.0/24 range 0 stop 10.10.10.50
+set service dhcp-server shared-network-name LAN subnet 10.10.10.0/24 option default-router 10.10.10.1
+set service dhcp-server shared-network-name LAN subnet 10.10.10.0/24 option name-server 1.1.1.1
+
+
+
+CPE2:
+
+
+set interfaces ethernet eth0 address '10.1.11.1/30'
+
+set interfaces ethernet eth1 description 'LAN CLIENT'
+set interfaces ethernet eth1 address '10.10.11.1/24'
+set interfaces ethernet eth1 ip adjust-mss 1412
+
+set interfaces loopback lo address '192.168.101.1/32'
+set protocols bgp address-family ipv4-unicast network 192.168.101.1/32
+
+set protocols bgp address-family ipv4-unicast network 10.10.11.0/24
+
+set protocols bgp neighbor 10.1.11.2 address-family ipv4-unicast
+set protocols bgp neighbor 10.1.11.2 remote-as '65000'
+set protocols bgp parameters router-id '192.168.101.1'
+set protocols bgp system-as '65102'
+
+
+set system host-name 'neodyne-site-b'
+
+
+set service dhcp-server shared-network-name LAN subnet 10.10.11.0/24 subnet-id 1
+set service dhcp-server shared-network-name LAN subnet 10.10.11.0/24 lease 86400
+set service dhcp-server shared-network-name LAN subnet 10.10.11.0/24 range 0 start 10.10.11.10
+set service dhcp-server shared-network-name LAN subnet 10.10.11.0/24 range 0 stop 10.10.11.50
+set service dhcp-server shared-network-name LAN subnet 10.10.11.0/24 option default-router 10.10.11.1
+set service dhcp-server shared-network-name LAN subnet 10.10.11.0/24 option name-server 1.1.1.1
+
+set interfaces ethernet eth3 address '172.31.2.15/16'
+set interfaces ethernet eth3 description 'MGMT'
+
+set service ssh listen-address '172.31.2.15'
+set service ssh port '22'
+set system host-name 'thegate'
+set system login user vyos authentication plaintext-password 'Soldattoto1'
+
+
+
+Config switch housing:
+
+set interfaces bridge br101 description 'Bridge VLAN 101'
+set interfaces bridge br101 vlan-aware true
+set interfaces bridge br101 mtu 1500
+
+set interfaces bridge br101 member interface eth1
+set interfaces bridge br101 member interface eth2
+set interfaces bridge br101 member interface eth3
+
+set interfaces bridge br101 member interface eth0
+
+set interfaces bridge br101 member interface eth1 native-vlan 101
+set interfaces bridge br101 member interface eth2 native-vlan 101
+set interfaces bridge br101 member interface eth3 native-vlan 101
+
+set interfaces bridge br101 member interface eth0 allowed-vlan 101
+
+commit
+save

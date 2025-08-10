@@ -1,0 +1,23 @@
+
+hostname: p-core
+loopback: 10.255.255.1/32
+interfaces:
+  eth0:
+    address: 10.255.0.1/30
+  eth1:
+    address: 10.255.0.5/30
+  eth2:
+    address: 10.255.0.9/30
+ospf_networks:
+  - 10.255.0.0/30
+  - 10.255.0.4/30
+  - 10.255.0.8/30
+  - 10.255.255.1/32
+mpls_interfaces:
+  - eth0
+  - eth1
+  - eth2
+ldp_interfaces:
+  - eth0
+  - eth1
+  - eth2

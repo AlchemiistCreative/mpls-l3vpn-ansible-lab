@@ -1,0 +1,31 @@
+set system host-name {{ inventory_hostname }}
+set interfaces loopback lo address {{ loopback }}
+
+{% for iface, conf in interfaces.items() if conf.address is defined %}
+set interfaces ethernet {{ iface }} address {{ conf.address }}
+{% endfor %}
+
+{% for net in ospf_networks %}
+set protocols ospf area 0 network {{ net }}
+{% endfor %}
+
+{% for iface in mpls_interfaces %}
+set protocols mpls interface {{ iface }}
+{% endfor %}
+
+set protocols mpls ldp router-id {{ loopback.split('/')[0] }}
+set protocols mpls ldp discovery transport-ipv4-address {{ loopback.split('/')[0] }}
+{% for iface in ldp_interfaces %}
+set protocols mpls ldp interface {{ iface }}
+{% endfor %}
+
+{% if 'pe' in group_names %}
+set protocols bgp system-as {{ bgp_as }}
+set protocols bgp parameters router-id {{ loopback.split('/')[0] }}
+
+{% for peer in vpn_peers if peer.name != inventory_hostname %}
+set protocols bgp neighbor {{ peer.loopback.split('/')[0] }} remote-as {{ bgp_as }}
+set protocols bgp neighbor {{ peer.loopback.split('/')[0] }} update-source lo
+set protocols bgp neighbor {{ peer.loopback.split('/')[0] }} address-family ipv4-vpn
+{% endfor %}
+{% endif %}

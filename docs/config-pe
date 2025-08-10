@@ -1,0 +1,121 @@
+P-CORE
+
+# Interfaces
+set interfaces ethernet eth0 address 10.255.0.1/30
+set interfaces ethernet eth1 address 10.255.0.5/30
+set interfaces ethernet eth2 address 10.255.0.9/30
+set interfaces loopback lo address 10.255.255.1/32
+
+# OSPF
+set protocols ospf area 0 network 10.255.0.0/30
+set protocols ospf area 0 network 10.255.0.4/30
+set protocols ospf area 0 network 10.255.0.8/30
+set protocols ospf area 0 network 10.255.255.1/32
+
+# MPLS + LDP
+set protocols mpls interface eth0
+set protocols mpls interface eth1
+set protocols mpls interface eth2
+
+set protocols mpls ldp router-id 10.255.255.1
+set protocols mpls ldp discovery transport-ipv4-address 10.255.255.1
+set protocols mpls ldp interface eth0
+set protocols mpls ldp interface eth1
+set protocols mpls ldp interface eth2
+
+
+PE1
+----
+set interfaces ethernet eth0 address 10.255.0.2/30        # vers P-CORE
+set interfaces ethernet eth1 address 10.1.10.2/30          # vers CPE
+set interfaces ethernet eth5 vif 100 address 10.100.1.2/30 # vers THEGATE VLAN client
+set interfaces loopback lo address 1.1.1.1/32              # router-id + LDP
+
+set protocols ospf area 0 network 10.255.0.0/30
+set protocols ospf area 0 network 1.1.1.1/32
+
+set protocols mpls interface eth0
+set protocols mpls ldp router-id 1.1.1.1
+set protocols mpls ldp discovery transport-ipv4-address 1.1.1.1
+set protocols mpls ldp interface eth0
+
+set protocols bgp system-as 65000
+
+set protocols bgp parameters router-id 1.1.1.1
+
+set protocols bgp neighbor 2.2.2.2 remote-as 65000
+set protocols bgp neighbor 2.2.2.2 update-source lo
+set protocols bgp neighbor 2.2.2.2 address-family ipv4-vpn
+
+set protocols bgp neighbor 4.4.4.4 remote-as 65000
+set protocols bgp neighbor 4.4.4.4 update-source lo
+set protocols bgp neighbor 4.4.4.4 address-family ipv4-vpn
+
+
+
+PE2
+---
+
+
+set interfaces ethernet eth0 address 10.255.0.6/30        # vers P-CORE
+set interfaces ethernet eth1 address 10.1.11.2/30         # vers CPE
+set interfaces ethernet eth2 address 10.1.13.2/30         # vers CPE site2
+set interfaces ethernet eth5 vif 101 address 10.101.1.2/30 # vers THEGATE VLAN client
+set interfaces loopback lo address 2.2.2.2/32              # router-id + LDP
+
+set protocols ospf area 0 network 10.255.0.4/30
+set protocols ospf area 0 network 2.2.2.2/32
+
+set protocols mpls interface eth0
+set protocols mpls ldp router-id 2.2.2.2
+set protocols mpls ldp discovery transport-ipv4-address 2.2.2.2
+set protocols mpls ldp interface eth0
+
+set protocols bgp system-as 65000
+
+set protocols bgp parameters router-id 2.2.2.2
+
+set protocols bgp neighbor 1.1.1.1 remote-as 65000
+set protocols bgp neighbor 1.1.1.1 update-source lo
+set protocols bgp neighbor 1.1.1.1 address-family ipv4-vpn
+
+set protocols bgp neighbor 4.4.4.4 remote-as 65000
+set protocols bgp neighbor 4.4.4.4 update-source lo
+set protocols bgp neighbor 4.4.4.4 address-family ipv4-vpn
+
+
+Config VRF PE1:
+---
+set vrf name CLIENT1 table 100
+
+set protocols static route 192.168.100.0/24 next-hop 10.1.10.1 vrf CLIENT1
+
+set vrf name CLIENT1 protocols bgp system-as 65000
+set vrf name CLIENT1 protocols bgp parameters router-id 1.1.1.1
+
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast rd vpn export 100:1
+
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast route-target vpn import 100:1
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast route-target vpn export 100:1
+
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast export vpn
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast import vpn
+
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast network 192.168.100.0/24
+
+
+
+Config VRF PE2
+---
+set vrf name CLIENT1 table 100
+
+set vrf name CLIENT1 protocols bgp system-as 65000
+set vrf name CLIENT1 protocols bgp parameters router-id 2.2.2.2
+
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast rd vpn export 100:1
+
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast route-target vpn import 100:1
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast route-target vpn export 100:1
+
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast export vpn
+set vrf name CLIENT1 protocols bgp address-family ipv4-unicast import vpn

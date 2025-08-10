@@ -1,0 +1,25 @@
+delete interfaces ethernet eth0
+delete interfaces ethernet eth1
+delete interfaces ethernet eth2
+delete interfaces ethernet eth4
+delete interfaces ethernet eth5
+delete interfaces loopback
+
+delete protocols
+
+delete vrf
+
+delete protocols static
+
+delete firewall
+delete zone-policy
+
+delete nat
+
+delete policy
+
+delete system host-name
+
+delete system name-server
+delete system time-zone
+delete system syslog

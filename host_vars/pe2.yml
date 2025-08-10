@@ -1,0 +1,23 @@
+hostname: pe2
+loopback: 2.2.2.2/32
+interfaces:
+  eth0:
+    address: 10.255.0.6/30
+  eth1:
+    address: 10.1.11.2/30
+  eth2:
+    address: 10.1.13.2/30
+
+ospf_networks:
+  - 10.255.0.4/30
+  - 2.2.2.2/32
+mpls_interfaces:
+  - eth0
+ldp_interfaces:
+  - eth0
+bgp_as: 65000
+vpn_peers:
+  - name: pe1
+    loopback: 1.1.1.1/32
+  - name: pe-housing
+    loopback: 4.4.4.4/32

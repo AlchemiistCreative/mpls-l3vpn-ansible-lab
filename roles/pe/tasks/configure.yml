@@ -1,0 +1,44 @@
+- name: Enable global BGP process
+  vyos.vyos.vyos_config:
+    lines:
+      - set protocols bgp system-as {{ bgp_as }}
+      - set protocols bgp parameters router-id {{ loopback_ip.split('/')[0] }}
+
+- name: Enable global address-family for VPNv4
+  vyos.vyos.vyos_config:
+    lines:
+      - set protocols bgp address-family ipv4-vpn
+
+- name: Configure iBGP VPNv4 peers (global context)
+  loop: "{{ vpn_peers | selectattr('name', '!=', inventory_hostname) | list }}"
+  loop_control:
+    loop_var: item
+  vars:
+    inventory_hostname_ip: "{{ vpn_peers | selectattr('name', 'equalto', inventory_hostname) | map(attribute='ip') | first }}"
+  vyos.vyos.vyos_config:
+    lines:
+      - set protocols bgp neighbor {{ item.ip }} remote-as {{ bgp_as }}
+      - set protocols bgp neighbor {{ item.ip }} update-source {{ inventory_hostname_ip }}
+      - set protocols bgp neighbor {{ item.ip }} address-family ipv4-vpn
+      - set protocols bgp neighbor {{ item.ip }} address-family ipv4-vpn nexthop-self
+      - set vrf bind-to-all
+
+- name: Configure LDP with router-id, transport address, and interfaces
+  vyos.vyos.vyos_config:
+    lines:
+      - set protocols mpls ldp router-id {{ loopback_ip.split('/')[0] }}
+      - set protocols mpls ldp discovery transport-ipv4-address {{ loopback_ip.split('/')[0] }}
+      - set protocols mpls ldp interface lo
+      - set protocols mpls ldp interface eth0
+
+
+
+- name: Configure LDP neighbor
+  loop: "{{ vpn_peers | selectattr('name', '!=', inventory_hostname) | list }}"
+  loop_control:
+    loop_var: item
+  vars:
+    inventory_hostname_ip: "{{ vpn_peers | selectattr('name', 'equalto', inventory_hostname) | map(attribute='ip') | first }}"
+  vyos.vyos.vyos_config:
+    lines:
+      - set protocols mpls ldp targeted-neighbor ipv4 address {{ item.ip }}

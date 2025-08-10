@@ -1,0 +1,17 @@
+- name: Configure PE base BGP/MPLS infrastructure
+  hosts: core
+  gather_facts: false
+  roles:
+    - base
+
+- name: Configure customer VRF/eBGP
+  hosts: pe
+  gather_facts: false
+  roles:
+    - client
+
+- name: Configure FW
+  hosts: thegate
+  gather_facts: false
+  roles:
+    - fw

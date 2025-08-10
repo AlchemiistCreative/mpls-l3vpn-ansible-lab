@@ -1,0 +1,13 @@
+- name: Configure base settings on firewall
+  vyos.vyos.vyos_config:
+    lines:
+      - set interfaces ethernet eth0 address 192.168.1.210/24
+      - set protocols static route 0.0.0.0/0 next-hop 192.168.1.1
+
+- name: Inclure la config Internet/NAT si activée pour le client
+  include_tasks: per_client.yml
+  loop: "{{ clients }}"
+  loop_control:
+    loop_var: client
+    index_var: idx
+  when: client.internet | default(false)
