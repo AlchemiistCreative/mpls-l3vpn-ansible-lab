@@ -5,13 +5,13 @@ The configuration is fully generated from an inventory and a `clients` variable.
 
 ---
 
-## 🖼 Network Schema
+## Network Schema
 
 ![MPLS Lab Schema](docs/img/schema.png)
 
 ---
 
-## 📜 IP Plan
+## IP Plan
 
 ### MPLS Backbone
 | Device         | Interface       | IP / Mask         | Description |
@@ -26,7 +26,7 @@ The configuration is fully generated from an inventory and a `clients` variable.
 
 ---
 
-## 🔌 PE ↔ CPE Interconnections
+## PE ↔ CPE Interconnections
 
 ### Example CLIENT1
 | Link            | VLAN | PE Interface | PE IP         | CPE IP        | CPE AS  |
@@ -45,7 +45,7 @@ If a client has `internet: true` in `clients.yml`:
 
 ---
 
-## 🏢 Housing Services
+## Housing Services
 
 The **housing** feature allows multiple clients to host services in a shared datacenter environment.  
 When a client has `housing: true` in the `clients` variable:
@@ -55,7 +55,7 @@ This provides datacenter-hosted services with full MPLS VRF isolation.
 
 ---
 
-## 📦 `clients` Variable Structure
+## `clients` Variable Structure
 
 Defined in `group_vars/all.yml`:
 
